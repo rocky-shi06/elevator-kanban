@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电梯更新项目经营全景看板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f5f6fa;
+  color: #2d3436;
+  padding: 20px;
+}
+.header {
+  background: linear-gradient(135deg, #0984e3, #6c5ce7);
+  color: #fff;
+  padding: 24px 30px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 15px rgba(9,132,227,0.25);
+}
+.header h1 { font-size: 24px; margin-bottom: 6px; }
+.header .meta { font-size: 13px; opacity: 0.9; }
+
+/* KPI 卡片行 */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border-left: 4px solid #0984e3;
+}
+.kpi .label { font-size: 13px; color: #636e72; margin-bottom: 6px; }
+.kpi .value { font-size: 26px; font-weight: 700; color: #2d3436; }
+.kpi .unit { font-size: 14px; color: #b2bec3; font-weight: 400; margin-left: 3px; }
+.kpi.warn { border-left-color: #e17055; }
+.kpi.warn .value { color: #e17055; }
+
+/* 图表行 */
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.chart-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.chart-box h3 {
+  font-size: 16px;
+  margin-bottom: 14px;
+  color: #2d3436;
+  border-bottom: 2px solid #dfe6e9;
+  padding-bottom: 8px;
+}
+.chart-container { position: relative; height: 260px; }
+
+/* 项目详情表 */
+.section {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  margin-bottom: 24px;
+}
+.section h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  color: #2d3436;
+  border-left: 4px solid #6c5ce7;
+  padding-left: 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  background: #f8f9fb;
+  padding: 12px 10px;
+  text-align: left;
+  font-weight: 600;
+  color: #636e72;
+  border-bottom: 2px solid #dfe6e9;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #ecf0f1;
+  white-space: nowrap;
+}
+tr:hover td { background: #f8f9fb; }
+
+/* 阶段标签 */
+.stage {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.stage-勘测 { background: #ffeaa7; color: #b8860b; }
+.stage-报价 { background: #74b9ff; color: #0984e3; }
+.stage-投标 { background: #a29bfe; color: #6c5ce7; }
+.stage-中标 { background: #55efc4; color: #00b894; }
+.stage-进场 { background: #fdcb6e; color: #e17055; }
+.stage-竣工 { background: #00cec9; color: #0984e3; }
+
+/* 成本拆分小条 */
+.cost-bar {
+  display: flex;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 120px;
+  margin-top: 4px;
+}
+.cost-bar div { transition: opacity 0.2s; }
+.cost-bar div:hover { opacity: 0.8; }
+
+.risk { color: #e17055; font-size: 12px; }
+.na { color: #b2bec3; }
+
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #636e72;
+}
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend i {
+  width: 12px; height: 12px; border-radius: 2px; display: inline-block;
+}
+
+.footer {
+  text-align: center;
+  color: #b2bec3;
+  font-size: 12px;
+  padding: 16px;
+}
+@media (max-width: 768px) {
+  .chart-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>电梯更新项目经营全景看板</h1>
+  <div class="meta">更新时间：2026-07-03 ｜ 数据来源：项目清单/业务数据/品牌报价明细 ｜ 覆盖6个活跃项目</div>
+</div>
+
+<!-- KPI -->
+<div class="kpi-row" id="kpiRow"></div>
+
+<!-- 图表 -->
+<div class="chart-row">
+  <div class="chart-box">
+    <h3>项目阶段分布（按台量）</h3>
+    <div class="chart-container"><canvas id="stageChart"></canvas></div>
+  </div>
+  <div class="chart-box">
+    <h3>各项目合同总价（万元）</h3>
+    <div class="chart-container"><canvas id="valueChart"></canvas></div>
+  </div>
+</div>
+
+<div class="chart-row">
+  <div class="chart-box">
+    <h3>成本结构拆分（万元，在手重点项目）</h3>
+    <div class="chart-container"><canvas id="costChart"></canvas></div>
+  </div>
+  <div class="chart-box">
+    <h3>毛利率对比（%）</h3>
+    <div class="chart-container"><canvas id="marginChart"></canvas></div>
+  </div>
+</div>
+
+<!-- 项目明细表 -->
+<div class="section">
+  <h2>项目明细</h2>
+  <div style="overflow-x:auto;">
+    <table id="projectTable">
+      <thead>
+        <tr>
+          <th>项目</th>
+          <th>区域</th>
+          <th>台量</th>
+          <th>层站</th>
+          <th>品牌</th>
+          <th>阶段</th>
+          <th>合同总价(万)</th>
+          <th>总收入(万)</th>
+          <th>毛利(万)</th>
+          <th>毛利率</th>
+          <th>成本拆分（设备/安装/土建/其他）</th>
+          <th>关键风险</th>
+          <th>下一步</th>
+        </tr>
+      </thead>
+      <tbody id="projectBody"></tbody>
+    </table>
+  </div>
+  <div class="legend">
+    <span><i style="background:#0984e3"></i>设备</span>
+    <span><i style="background:#00b894"></i>安装</span>
+    <span><i style="background:#fdcb6e"></i>土建</span>
+    <span><i style="background:#e17055"></i>其他</span>
+    <span><i style="background:#dfe6e9"></i>待补</span>
+  </div>
+</div>
+
+<div class="footer">智梯绿科 · 更新改造业务 · 数据截至 2026-07-03</div>
+
+<script>
+const DATA = {
+  projects: [
+    {name:"贵阳世纪城",area:"贵阳",units:92,floors:"18-31",brand:"康力",stage:"方案测算",contract:1899.91,revenue:261.5,rate:11.8,
+     cost:{设备:1033.80,安装:474.65,土建:0,其他:391.46},margin:null,marginRate:null,
+     risk:"体量大/居间费/拆梯补偿60万",next:"定方案→投标",note:"居间费模式（方案8最优）"},
+    {name:"万国城",area:"北京东城",units:32,floors:"28-30",brand:"待定",stage:"报价完成",contract:1222.40,revenue:127.52,rate:11.79,
+     cost:{设备:623.38,安装:346.20,土建:64.00,其他:132.05},margin:193.99,marginRate:17.93,
+     risk:"不含拆梯利润率仅5.24%",next:"等待开标",note:"其他=物业整改+免保+验收+招标代理"},
+    {name:"紫竹花园",area:"北京海淀",units:16,floors:"17/26",brand:"日立HGP",stage:"报价完成",contract:525.04,revenue:525.04,rate:null,
+     cost:{设备:441.40,安装:83.64,土建:0,其他:0},margin:83.55,marginRate:15.89,
+     risk:"26层毛利率仅7.54%",next:"客户决策",note:"17层单台27.41万，26层单台33.86万"},
+    {name:"世纪新景",area:"北京",units:5,floors:"12/16/18/20/23",brand:"日立/三菱",stage:"报价完成",contract:146.55,revenue:146.55,rate:null,
+     cost:{设备:0,安装:0,土建:0,其他:0},margin:35.17,marginRate:24.0,
+     risk:"品牌选择待客户决策",next:"客户决策",note:"成本数据暂缺"},
+    {name:"远大园",area:"北京",units:null,floors:"8-19",brand:"通力/日立/迅达/三菱",stage:"报价完成",contract:null,revenue:null,rate:null,
+     cost:{设备:0,安装:0,土建:0,其他:0},margin:null,marginRate:25.0,
+     risk:"台量待定",next:"客户决策",note:"4品牌比价，通力全层站最低价"},
+    {name:"万国城(早)",area:"北京",units:null,floors:"—",brand:"—",stage:"勘测",contract:null,revenue:null,rate:null,
+     cost:{设备:0,安装:0,土建:0,其他:0},margin:null,marginRate:null,
+     risk:"—",next:"踏勘",note:"井道踏勘阶段"}
+  ]
+};
+
+const COLORS = {设备:"#0984e3", 安装:"#00b894", 土建:"#fdcb6e", 其他:"#e17055", 待补:"#dfe6e9"};
+const fmt = (v,u="") => v===null||v===undefined||v===0 ? `<span class="na">—</span>` : v.toFixed(2)+u;
+const fmtInt = v => v===null||v===undefined ? `<span class="na">—</span>` : v;
+
+// KPI
+const totalUnits = DATA.projects.reduce((s,p)=>s+(p.units||0),0);
+const totalContract = DATA.projects.reduce((s,p)=>s+(p.contract||0),0);
+const totalRevenue = DATA.projects.reduce((s,p)=>s+(p.revenue||0),0);
+const totalMargin = DATA.projects.reduce((s,p)=>s+(p.margin||0),0);
+const activeCount = DATA.projects.filter(p=>p.stage!=="勘测").length;
+
+const kpis = [
+  {label:"活跃项目", value:activeCount, unit:"个", warn:false},
+  {label:"在手台量", value:totalUnits, unit:"台", warn:false},
+  {label:"合同总价", value:totalContract.toFixed(0), unit:"万", warn:false},
+  {label:"预计总收入", value:totalRevenue.toFixed(0), unit:"万", warn:false},
+  {label:"预计毛利", value:totalMargin.toFixed(0), unit:"万", warn:false},
+  {label:"低毛利项目", value:DATA.projects.filter(p=>p.marginRate!==null&&p.marginRate<15).length, unit:"个", warn:true}
+];
+document.getElementById('kpiRow').innerHTML = kpis.map(k=>`
+  <div class="kpi ${k.warn?'warn':''}">
+    <div class="label">${k.label}</div>
+    <div class="value">${k.value}<span class="unit">${k.unit}</span></div>
+  </div>`).join('');
+
+// 表格
+const stageMap = {"勘测":"勘测","报价完成":"报价","方案测算":"报价","投标":"投标","中标":"中标","进场":"进场","竣工":"竣工"};
+document.getElementById('projectBody').innerHTML = DATA.projects.map(p=>{
+  const ct = p.cost.设备+p.cost.安装+p.cost.土建+p.cost.其他;
+  const hasCost = ct>0;
+  const bar = hasCost ? `
+    <div class="cost-bar">
+      ${p.cost.设备?`<div style="width:${p.cost.设备/ct*100}%;background:${COLORS.设备}" title="设备${p.cost.设备}万"></div>`:''}
+      ${p.cost.安装?`<div style="width:${p.cost.安装/ct*100}%;background:${COLORS.安装}" title="安装${p.cost.安装}万"></div>`:''}
+      ${p.cost.土建?`<div style="width:${p.cost.土建/ct*100}%;background:${COLORS.土建}" title="土建${p.cost.土建}万"></div>`:''}
+      ${p.cost.其他?`<div style="width:${p.cost.其他/ct*100}%;background:${COLORS.其他}" title="其他${p.cost.其他}万"></div>`:''}
+    </div>
+    <div style="font-size:11px;color:#636e72;margin-top:2px">设${p.cost.设备}/安${p.cost.安装}/土${p.cost.土建}/其${p.cost.其他}</div>
+  ` : `<span class="na">成本数据暂缺</span>`;
+  return `<tr>
+    <td><strong>${p.name}</strong><div style="font-size:11px;color:#b2bec3">${p.note||''}</div></td>
+    <td>${p.area}</td>
+    <td>${fmtInt(p.units)}</td>
+    <td>${p.floors}</td>
+    <td>${p.brand}</td>
+    <td><span class="stage stage-${stageMap[p.stage]||'报价'}">${p.stage}</span></td>
+    <td>${fmt(p.contract)}</td>
+    <td>${fmt(p.revenue)}</td>
+    <td>${fmt(p.margin)}</td>
+    <td>${p.marginRate!==null?`<strong style="color:${p.marginRate<15?'#e17055':'#00b894'}">${p.marginRate}%</strong>`:'<span class="na">—</span>'}</td>
+    <td>${bar}</td>
+    <td><span class="risk">${p.risk}</span></td>
+    <td>${p.next}</td>
+  </tr>`;
+}).join('');
+
+// 图表通用配置
+Chart.defaults.font.family = '-apple-system, "PingFang SC", sans-serif';
+Chart.defaults.color = '#636e72';
+
+// 阶段分布
+const stageCount = {};
+DATA.projects.forEach(p=>{
+  const s = stageMap[p.stage]||'报价';
+  stageCount[s] = (stageCount[s]||0) + (p.units||0);
+});
+new Chart(document.getElementById('stageChart'),{
+  type:'doughnut',
+  data:{
+    labels:Object.keys(stageCount),
+    datasets:[{data:Object.values(stageCount),backgroundColor:['#ffeaa7','#74b9ff','#a29bfe','#55efc4','#fdcb6e','#00cec9']}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}
+});
+
+// 合同总价
+const valueData = DATA.projects.filter(p=>p.contract).sort((a,b)=>b.contract-a.contract);
+new Chart(document.getElementById('valueChart'),{
+  type:'bar',
+  data:{
+    labels:valueData.map(p=>p.name),
+    datasets:[{label:'合同总价(万)',data:valueData.map(p=>p.contract),backgroundColor:'#0984e3',borderRadius:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+// 成本拆分
+const costProjects = DATA.projects.filter(p=>p.cost.设备+p.cost.安装+p.cost.土建+p.cost.其他>0);
+new Chart(document.getElementById('costChart'),{
+  type:'bar',
+  data:{
+    labels:costProjects.map(p=>p.name),
+    datasets:[
+      {label:'设备',data:costProjects.map(p=>p.cost.设备),backgroundColor:COLORS.设备},
+      {label:'安装',data:costProjects.map(p=>p.cost.安装),backgroundColor:COLORS.安装},
+      {label:'土建',data:costProjects.map(p=>p.cost.土建),backgroundColor:COLORS.土建},
+      {label:'其他',data:costProjects.map(p=>p.cost.其他),backgroundColor:COLORS.其他}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}},plugins:{legend:{position:'bottom'}}}
+});
+
+// 毛利率
+const marginData = DATA.projects.filter(p=>p.marginRate!==null);
+new Chart(document.getElementById('marginChart'),{
+  type:'bar',
+  data:{
+    labels:marginData.map(p=>p.name),
+    datasets:[{label:'毛利率%',data:marginData.map(p=>p.marginRate),backgroundColor:marginData.map(p=>p.marginRate<15?'#e17055':'#00b894'),borderRadius:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x+'%'}}},scales:{x:{beginAtZero:true,title:{display:true,text:'%'}}}}
+});
+</script>
+</body>
+</html>

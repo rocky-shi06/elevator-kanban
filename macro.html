@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>更新业务宏观经营看板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #0c1a2b;
+  color: #dfe6e9;
+  padding: 20px;
+  min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #2d3561, #0f3460);
+  padding: 26px 32px;
+  border-radius: 14px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.header h1 { font-size: 22px; color:#fff; margin-bottom: 6px; }
+.header .meta { font-size: 13px; color: #74b9ff; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.card {
+  background: linear-gradient(160deg, #16243d, #11203a);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.card .label { font-size: 13px; color: #74b9ff; margin-bottom: 8px; }
+.card .value { font-size: 30px; font-weight: 700; color: #fff; }
+.card .unit { font-size: 14px; color: #b2bec3; font-weight:400; margin-left:4px; }
+.card .trend { font-size: 12px; margin-top: 6px; color: #55efc4; }
+.card .trend.down { color: #fab1a0; }
+.card.accent { border-left: 3px solid #0984e3; }
+.card.warn { border-left: 3px solid #e17055; }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.chart-card {
+  background: #11203a;
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.chart-card h3 {
+  font-size: 15px; color:#fff; margin-bottom: 14px;
+  padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.chart-wrap { position: relative; height: 250px; }
+
+.section-title {
+  font-size: 16px; color:#fff; margin: 8px 0 14px;
+  border-left: 3px solid #6c5ce7; padding-left: 10px;
+}
+.insight {
+  background: #16243d;
+  border-radius: 12px;
+  padding: 18px 22px;
+  border: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 22px;
+}
+.insight h3 { color:#ffeaa7; font-size:15px; margin-bottom:10px; }
+.insight ul { list-style:none; padding-left:0; }
+.insight li {
+  padding: 6px 0;
+  font-size: 13px;
+  color: #dfe6e9;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.insight li:last-child { border:none; }
+.insight .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; margin-right:6px; }
+.tag-red { background:rgba(225,112,85,0.2); color:#fab1a0; }
+.tag-yellow { background:rgba(255,234,167,0.15); color:#ffeaa7; }
+.tag-green { background:rgba(85,239,196,0.15); color:#55efc4; }
+
+.footer { text-align:center; color:#636e72; font-size:12px; padding:14px; }
+@media (max-width:768px){ .row{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>更新业务宏观经营看板</h1>
+  <div class="meta">2026-07-03 ｜ 6个活跃项目 ｜ 含在手+管线</div>
+</div>
+
+<!-- 核心指标 -->
+<div class="grid">
+  <div class="card accent">
+    <div class="label">在手合同总额</div>
+    <div class="value">3,794<span class="unit">万</span></div>
+    <div class="trend">含贵阳世纪城92台</div>
+  </div>
+  <div class="card accent">
+    <div class="label">在手台量</div>
+    <div class="value">145<span class="unit">台</span></div>
+    <div class="trend">5个报价完成项目</div>
+  </div>
+  <div class="card accent">
+    <div class="label">预计总收入</div>
+    <div class="value">1,061<span class="unit">万</span></div>
+    <div class="trend">含拆梯补偿</div>
+  </div>
+  <div class="card accent">
+    <div class="label">预计毛利</div>
+    <div class="value">313<span class="unit">万</span></div>
+    <div class="trend">综合毛利率约18%</div>
+  </div>
+  <div class="card warn">
+    <div class="label">低毛利项目</div>
+    <div class="value">2<span class="unit">个</span></div>
+    <div class="trend down">万国城(5.24%) / 紫竹26层(7.54%)</div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="chart-card">
+    <h3>项目阶段漏斗（台量）</h3>
+    <div class="chart-wrap"><canvas id="funnel"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>收入构成（万元）</h3>
+    <div class="chart-wrap"><canvas id="revenuePie"></canvas></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="chart-card">
+    <h3>各项目毛利 vs 毛利率</h3>
+    <div class="chart-wrap"><canvas id="marginCompare"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>成本结构占比（重点项目合计）</h3>
+    <div class="chart-wrap"><canvas id="costPie"></canvas></div>
+  </div>
+</div>
+
+<div class="insight">
+  <h3>宏观经营洞察</h3>
+  <ul>
+    <li><span class="tag tag-yellow">规模</span>贵阳世纪城92台为体量最大项目，但居间费模式收入率仅11.8%，收入靠拆梯补偿60万+居间费支撑</li>
+    <li><span class="tag tag-red">风险</span>万国城不含拆梯利润率5.24%（低于参考线），物业整改64万+免保57.6万两项占比超11%，需压成本</li>
+    <li><span class="tag tag-red">风险</span>紫竹花园26层毛利率仅7.54%，成本控制偏弱，需向厂家压价</li>
+    <li><span class="tag tag-green">优势</span>世纪新景毛利率24%、远大园约25%，品牌选择策略清晰（12-18层日立，20+三菱）</li>
+    <li><span class="tag tag-green">管线</span>万国城(早)处于勘测阶段，是下一个储备项目</li>
+    <li><span class="tag tag-yellow">待办</span>远大园台量待定、世纪新景成本数据待补全</li>
+  </ul>
+</div>
+
+<div class="footer">智梯绿科 · 更新改造业务 · 宏观看板 · 数据截至 2026-07-03</div>
+
+<script>
+Chart.defaults.font.family = '-apple-system, "PingFang SC", sans-serif';
+Chart.defaults.color = '#b2bec3';
+const gridColor = 'rgba(255,255,255,0.06)';
+
+// 阶段漏斗（按台量）
+new Chart(document.getElementById('funnel'),{
+  type:'bar',
+  data:{
+    labels:['勘测','报价完成','方案测算'],
+    datasets:[{
+      label:'台量',
+      data:[0, 53, 92],
+      backgroundColor:['#ffeaa7','#74b9ff','#a29bfe'],
+      borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridColor},beginAtZero:true},y:{grid:{display:false}}}}
+});
+
+// 收入构成
+new Chart(document.getElementById('revenuePie'),{
+  type:'doughnut',
+  data:{
+    labels:['贵阳世纪城','万国城','紫竹花园','世纪新景'],
+    datasets:[{data:[261.5,127.52,525.04,146.55],backgroundColor:['#a29bfe','#0984e3','#00b894','#fdcb6e']}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{legend:{position:'right',labels:{color:'#dfe6e9'}}}}
+});
+
+// 毛利对比
+new Chart(document.getElementById('marginCompare'),{
+  data:{
+    labels:['万国城','紫竹花园','世纪新景'],
+    datasets:[
+      {type:'bar',label:'毛利(万)',data:[193.99,83.55,35.17],backgroundColor:'#0984e3',borderRadius:6,yAxisID:'y'},
+      {type:'line',label:'毛利率(%)',data:[17.93,15.89,24.0],borderColor:'#fdcb6e',backgroundColor:'#fdcb6e',yAxisID:'y1',tension:0.3,pointRadius:5}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    scales:{
+      x:{grid:{color:gridColor}},
+      y:{position:'left',grid:{color:gridColor},title:{display:true,text:'万',color:'#b2bec3'}},
+      y1:{position:'right',grid:{display:false},title:{display:true,text:'%',color:'#b2bec3'},min:0,max:30}
+    },
+    plugins:{legend:{labels:{color:'#dfe6e9'}}}
+  }
+});
+
+// 成本占比
+new Chart(document.getElementById('costPie'),{
+  type:'pie',
+  data:{
+    labels:['设备','安装','土建','其他'],
+    datasets:[{data:[2098.58,904.49,64,523.51],backgroundColor:['#0984e3','#00b894','#fdcb6e','#e17055']}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'right',labels:{color:'#dfe6e9'}}}}
+});
+</script>
+</body>
+</html>
